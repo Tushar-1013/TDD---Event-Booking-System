@@ -7,6 +7,7 @@ import {
   Event,
   EventChanges,
   EventRepository,
+  EventSearchFilters,
   NewEvent,
 } from '../../src/modules/events/eventRepository';
 import { NewUser, User, UserRepository } from '../../src/modules/users/userRepository';
@@ -115,6 +116,23 @@ export class InMemoryEventRepository implements EventRepository {
   async listUpcoming(from: Date): Promise<Event[]> {
     return this.live()
       .filter((e) => e.eventDate > from)
+      .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
+  }
+
+  /** Same semantics as the SQL search: AND of filters, inclusive ranges, substring matching. */
+  async search(f: EventSearchFilters): Promise<Event[]> {
+    const contains = (text: string, part: string) => text.toLowerCase().includes(part.toLowerCase());
+    return this.live()
+      .filter(
+        (e) =>
+          (f.name === undefined || contains(e.name, f.name)) &&
+          (f.venue === undefined || contains(e.venue, f.venue)) &&
+          (f.category === undefined || e.category === f.category.toLowerCase()) &&
+          (f.dateFrom === undefined || e.eventDate >= f.dateFrom) &&
+          (f.dateTo === undefined || e.eventDate <= f.dateTo) &&
+          (f.minPrice === undefined || e.ticketPrice >= f.minPrice) &&
+          (f.maxPrice === undefined || e.ticketPrice <= f.maxPrice),
+      )
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
   }
 }
