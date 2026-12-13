@@ -1,5 +1,7 @@
 import { Pool } from 'pg';
 import { AuthService } from './modules/auth/authService';
+import { PgEventRepository } from './modules/events/pgEventRepository';
+import { EventService } from './modules/events/eventService';
 import { PgUserRepository } from './modules/users/pgUserRepository';
 import { BcryptPasswordHasher } from './security/passwordHasher';
 import { JwtTokenService, TokenService } from './security/tokenService';
@@ -13,6 +15,7 @@ export interface ServiceOptions {
 /** Everything the HTTP layer needs. Each feature module adds its service here. */
 export interface AppServices {
   authService: AuthService;
+  eventService: EventService;
   tokenService: TokenService;
 }
 
@@ -27,5 +30,9 @@ export function createServices(pool: Pool, options: ServiceOptions): AppServices
     hasher: new BcryptPasswordHasher(options.bcryptCost),
     tokens: tokenService,
   });
-  return { authService, tokenService };
+  const eventService = new EventService({
+    events: new PgEventRepository(pool),
+    clock: () => new Date(),
+  });
+  return { authService, eventService, tokenService };
 }

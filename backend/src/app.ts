@@ -2,6 +2,7 @@ import express, { Application, Request, Response } from 'express';
 import { AppServices } from './compositionRoot';
 import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/authRoutes';
+import { createEventRouter } from './modules/events/eventRoutes';
 
 /**
  * Builds the Express application without starting a listener, so tests can
@@ -12,6 +13,7 @@ export function createApp(services: AppServices): Application {
   app.use(express.json());
 
   app.use('/api/auth', createAuthRouter(services.authService));
+  app.use('/api/events', createEventRouter(services.eventService, services.tokenService));
 
   // Unknown routes -> JSON 404 (keeps every response machine-readable).
   app.use((_req: Request, res: Response) => {

@@ -2,6 +2,7 @@ import { PasswordHasher } from '../../src/security/passwordHasher';
 import { TokenPayload, TokenService } from '../../src/security/tokenService';
 import { AuthService } from '../../src/modules/auth/authService';
 import { AppServices } from '../../src/compositionRoot';
+import { EventService } from '../../src/modules/events/eventService';
 import { ConflictError } from '../../src/errors';
 import {
   Event,
@@ -54,6 +55,10 @@ export function buildFakeServices(overrides: Partial<AppServices> = {}): AppServ
   const tokenService = new FakeTokenService();
   return {
     tokenService,
+    eventService: new EventService({
+      events: new InMemoryEventRepository(),
+      clock: () => new Date(),
+    }),
     authService: new AuthService({
       users: new InMemoryUserRepository(),
       hasher: new FakePasswordHasher(),
