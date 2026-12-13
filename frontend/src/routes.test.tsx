@@ -4,7 +4,7 @@ import { admin, API_BASE, fakeJwt, jane, useMockServer } from './test/helpers';
 import { renderApp } from './test/render';
 import { loadSession } from './auth/session';
 
-const server = useMockServer();
+const server = useMockServer(http.get(`${API_BASE}/api/events`, () => HttpResponse.json([])));
 
 const heading = (name: string | RegExp) => screen.findByRole('heading', { name });
 

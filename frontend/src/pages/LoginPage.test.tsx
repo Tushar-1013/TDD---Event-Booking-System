@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { API_BASE, fakeJwt, jane, useMockServer } from '../test/helpers';
 import { renderApp } from '../test/render';
 
-const server = useMockServer();
+const server = useMockServer(http.get(`${API_BASE}/api/events`, () => HttpResponse.json([])));
 
 async function fillAndSubmit(user: ReturnType<typeof renderApp>['user'], email: string, password: string) {
   await user.type(screen.getByLabelText('Email'), email);

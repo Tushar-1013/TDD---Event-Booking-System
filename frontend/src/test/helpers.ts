@@ -1,3 +1,4 @@
+import type { RequestHandler } from 'msw';
 import { setupServer } from 'msw/node';
 import type { User } from '../api/types';
 
@@ -20,9 +21,10 @@ export function fakeJwt(user: User, expiresInSeconds = 3600): string {
 /**
  * Starts an MSW server for the current test file and tears it down afterwards.
  * Any request without a handler fails the test instead of silently reaching the network.
+ * `defaultHandlers` survive resetHandlers(), so every test starts from the same baseline.
  */
-export function useMockServer() {
-  const server = setupServer();
+export function useMockServer(...defaultHandlers: RequestHandler[]) {
+  const server = setupServer(...defaultHandlers);
   beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
