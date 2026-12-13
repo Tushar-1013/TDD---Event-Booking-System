@@ -2,6 +2,13 @@ import { PasswordHasher } from '../../src/security/passwordHasher';
 import { TokenPayload, TokenService } from '../../src/security/tokenService';
 import { AuthService } from '../../src/modules/auth/authService';
 import { AppServices } from '../../src/compositionRoot';
+import { ConflictError } from '../../src/errors';
+import {
+  Event,
+  EventChanges,
+  EventRepository,
+  NewEvent,
+} from '../../src/modules/events/eventRepository';
 import { NewUser, User, UserRepository } from '../../src/modules/users/userRepository';
 
 /** In-memory UserRepository: lets service tests run without a database. */
@@ -53,4 +60,61 @@ export function buildFakeServices(overrides: Partial<AppServices> = {}): AppServ
     }),
     ...overrides,
   };
+}
+
+/** In-memory EventRepository mirroring the SQL rules: unique live codes, soft delete. */
+export class InMemoryEventRepository implements EventRepository {
+  readonly events: Array<Event & { deletedAt: Date | null }> = [];
+  private nextId = 1;
+
+  private live() {
+    return this.events.filter((e) => e.deletedAt === null);
+  }
+
+  private assertCodeFree(code: string, exceptId?: string): void {
+    const taken = this.live().some(
+      (e) => e.id !== exceptId && e.eventCode.toUpperCase() === code.toUpperCase(),
+    );
+    if (taken) throw new ConflictError(`Event code ${code} is already in use`);
+  }
+
+  async create(newEvent: NewEvent): Promise<Event> {
+    this.assertCodeFree(newEvent.eventCode);
+    const now = new Date();
+    const event = { id: `event-${this.nextId++}`, createdAt: now, updatedAt: now, deletedAt: null, ...newEvent };
+    this.events.push(event);
+    return event;
+  }
+
+  async findById(id: string): Promise<Event | null> {
+    return this.live().find((e) => e.id === id) ?? null;
+  }
+
+  async update(id: string, changes: EventChanges): Promise<Event | null> {
+    const event = this.live().find((e) => e.id === id);
+    if (!event) return null;
+    if (changes.eventCode) this.assertCodeFree(changes.eventCode, id);
+    Object.assign(event, changes, { updatedAt: new Date() });
+    return event;
+  }
+
+  async softDelete(id: string): Promise<boolean> {
+    const event = this.live().find((e) => e.id === id);
+    if (!event) return false;
+    event.deletedAt = new Date();
+    return true;
+  }
+
+  async addSeats(id: string, seats: number): Promise<Event | null> {
+    const event = this.live().find((e) => e.id === id);
+    if (!event) return null;
+    event.seatsAvailable += seats;
+    return event;
+  }
+
+  async listUpcoming(from: Date): Promise<Event[]> {
+    return this.live()
+      .filter((e) => e.eventDate > from)
+      .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
+  }
 }
