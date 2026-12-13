@@ -1,1 +1,74 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+/*
+ * Design tokens.
+ * Stage-lighting palette: ultraviolet and marigold on cool paper, with an indigo "ink"
+ * instead of neutral black. Contrast checked: brand on white 6.1:1, muted ink on paper 5.6:1,
+ * danger on white 6.9:1 (all above the WCAG AA 4.5:1 minimum for body text).
+ */
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f2f4f8;
+  --color-ink: #1b1b3a;
+  --color-ink-muted: #5c5f7a;
+  --color-line: #dcdff0;
+  --color-brand: #5b3df5;
+  --color-brand-dark: #4426d6;
+  --color-brand-soft: #ece8ff;
+  --color-marigold: #ffb020;
+  --color-success: #12805c;
+  --color-danger: #b4233f;
+  --color-danger-soft: #fdecef;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * The one bold element: a ticket. The perforation row sits between the stub and the body;
+ * its two circles are painted in the page colour so they read as notches punched out of
+ * the card. This keeps the shape correct at any stub height, with no fixed offsets.
+ */
+@layer components {
+  .ticket {
+    @apply rounded-2xl bg-white;
+    box-shadow: 0 18px 40px -18px rgb(27 27 58 / 0.3);
+  }
+  .ticket-perforation {
+    @apply relative mx-4 h-0 border-t-2 border-dashed border-line;
+  }
+  .ticket-perforation::before,
+  .ticket-perforation::after {
+    content: '';
+    @apply absolute -top-3.5 size-7 rounded-full bg-paper;
+  }
+  .ticket-perforation::before {
+    left: -2rem;
+  }
+  .ticket-perforation::after {
+    right: -2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,8 +1,14 @@
-/** Application shell. Routing, auth state and pages are added test-first in later steps. */
+import { BrowserRouter } from 'react-router-dom';
+import { AppRoutes } from './AppRoutes';
+import { AuthProvider } from './auth/AuthContext';
+
+/** Application root: auth state, then the router, then the routes. */
 export default function App() {
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <h1 className="p-6 text-3xl font-bold">Evently</h1>
-    </main>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
