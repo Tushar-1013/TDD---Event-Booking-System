@@ -1,6 +1,6 @@
-import express, { Application, NextFunction, Request, Response } from 'express';
+import express, { Application, Request, Response } from 'express';
 import { AppServices } from './compositionRoot';
-import { AppError, ValidationError } from './errors';
+import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/authRoutes';
 
 /**
@@ -18,21 +18,7 @@ export function createApp(services: AppServices): Application {
     res.status(404).json({ error: 'Route not found' });
   });
 
-  // Central error handler. Must keep the 4-argument signature for Express.
-  app.use((err: Error & { type?: string }, _req: Request, res: Response, _next: NextFunction) => {
-    if (err.type === 'entity.parse.failed') {
-      res.status(400).json({ error: 'Malformed JSON body' });
-      return;
-    }
-    if (err instanceof AppError) {
-      const details = err instanceof ValidationError ? err.details : undefined;
-      res.status(err.statusCode).json({ error: err.message, ...(details && { details }) });
-      return;
-    }
-    // Unexpected failure: log the real cause, tell the client nothing about internals.
-    console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
-  });
+  app.use(errorHandler);
 
   return app;
 }
