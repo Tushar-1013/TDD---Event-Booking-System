@@ -1,6 +1,7 @@
-import { InputHTMLAttributes, useId } from 'react';
+import { ComponentProps, useId } from 'react';
 
-interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
+// ComponentProps (not InputHTMLAttributes) so `ref` is accepted: in React 19 it is an ordinary prop.
+interface TextFieldProps extends ComponentProps<'input'> {
   label: string;
   /** Validation message for this field; also marks the input invalid for assistive technology. */
   error?: string;

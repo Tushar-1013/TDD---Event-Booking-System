@@ -239,6 +239,23 @@ describe('EventsPage: search and filters', () => {
     expect(await screen.findByText('Minimum price cannot be greater than maximum price')).toBeInTheDocument();
     expect(screen.getByLabelText('Min price')).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('keeps showing the previous events when the backend rejects a filter', async () => {
+    server.use(
+      http.get(SEARCH, () =>
+        HttpResponse.json({ error: 'Invalid input', details: { minPrice: 'Not a number' } }, { status: 400 }),
+      ),
+    );
+    const { user } = await openWithEvents();
+
+    await user.type(screen.getByLabelText('Min price'), '5');
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+
+    await screen.findByText('Not a number');
+    expect(screen.getByRole('article', { name: 'Rock Night' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Tech Summit' })).toBeInTheDocument();
+    expect(screen.queryByText('No upcoming events yet.')).not.toBeInTheDocument();
+  });
 });
 
 describe('EventsPage: booking tickets', () => {
