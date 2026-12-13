@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { isUuid } from '../../db/uuid';
 import { ConflictError } from '../../errors';
 import {
   Event,
@@ -10,11 +11,6 @@ import {
 
 /** PostgreSQL SQLSTATE for unique_violation. */
 const UNIQUE_VIOLATION = '23505';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** A malformed id can never match a row; checking first avoids Postgres raising a cast error. */
-const isUuid = (value: string): boolean => UUID_PATTERN.test(value);
 
 /** Shape of a row in the `events` table. */
 interface EventRow {
