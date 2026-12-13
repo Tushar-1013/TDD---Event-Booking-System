@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { FormEvent, useId, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import type { EventItem } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -6,6 +6,7 @@ import { FormErrors, NO_ERRORS, toFormErrors } from '../forms';
 import { formatEventDate, formatPrice } from '../lib/format';
 import { Button } from './Button';
 import { FormAlert } from './FormAlert';
+import { Modal } from './Modal';
 import { TextField } from './TextField';
 import { Ticket } from './Ticket';
 
@@ -18,13 +19,10 @@ interface BookingDialogProps {
   onRejected: () => void;
 }
 
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), a[href], select:not(:disabled)';
-
 /** Modal for choosing how many tickets to book. A fresh instance is mounted on every open. */
 export function BookingDialog({ event, onClose, onBooked, onRejected }: BookingDialogProps) {
   const { api } = useAuth();
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
   const quantityRef = useRef<HTMLInputElement>(null);
   const [quantity, setQuantity] = useState('1');
   const [submitting, setSubmitting] = useState(false);
@@ -34,32 +32,6 @@ export function BookingDialog({ event, onClose, onBooked, onRejected }: BookingD
   const validQuantity = quantity.trim() !== '' && Number.isInteger(tickets) && tickets >= 1;
   const total = validQuantity ? formatPrice(Math.round(event.ticketPrice * tickets * 100) / 100) : '–';
   const date = formatEventDate(event.eventDate);
-
-  // Start with the quantity field focused, and let Escape close the dialog.
-  useEffect(() => {
-    quantityRef.current?.focus();
-    function closeOnEscape(keyEvent: globalThis.KeyboardEvent) {
-      if (keyEvent.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [onClose]);
-
-  /** Keeps Tab and Shift+Tab inside the dialog while it is open. */
-  function trapFocus(keyEvent: KeyboardEvent) {
-    if (keyEvent.key !== 'Tab' || !dialogRef.current) return;
-    const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusable.length === 0) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (keyEvent.shiftKey && document.activeElement === first) {
-      keyEvent.preventDefault();
-      last.focus();
-    } else if (!keyEvent.shiftKey && document.activeElement === last) {
-      keyEvent.preventDefault();
-      first.focus();
-    }
-  }
 
   async function handleSubmit(submitEvent: FormEvent) {
     submitEvent.preventDefault();
@@ -81,64 +53,50 @@ export function BookingDialog({ event, onClose, onBooked, onRejected }: BookingD
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/60 p-4"
-      onMouseDown={(mouseEvent) => {
-        if (mouseEvent.target === mouseEvent.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onKeyDown={trapFocus}
-        className="w-full max-w-md"
-      >
-        <Ticket
-          stub={
-            <>
-              <h2 id={titleId} className="font-display text-2xl font-extrabold tracking-tight">
-                Book tickets for {event.name}
-              </h2>
-              <p className="mt-1 text-ink-muted">
-                {event.venue}, {date.full} at {date.time}
-              </p>
-            </>
-          }
-        >
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <FormAlert message={errors.form} />
-            <TextField
-              ref={quantityRef}
-              label="Number of tickets"
-              type="number"
-              min={1}
-              max={event.seatsAvailable}
-              step={1}
-              inputMode="numeric"
-              value={quantity}
-              error={errors.fields.tickets}
-              onChange={(changeEvent) => {
-                setQuantity(changeEvent.target.value);
-                setErrors(NO_ERRORS);
-              }}
-            />
-            <p className="flex items-baseline justify-between border-t border-line pt-4">
-              <span className="text-ink-muted">Total</span>
-              <span className="font-display text-2xl font-extrabold">{total}</span>
+    <Modal titleId={titleId} onClose={onClose} initialFocus={quantityRef}>
+      <Ticket
+        stub={
+          <>
+            <h2 id={titleId} className="font-display text-2xl font-extrabold tracking-tight">
+              Book tickets for {event.name}
+            </h2>
+            <p className="mt-1 text-ink-muted">
+              {event.venue}, {date.full} at {date.time}
             </p>
-            <div className="flex gap-2">
-              <Button type="submit" disabled={submitting} className="flex-1">
-                {submitting ? 'Booking…' : 'Book tickets'}
-              </Button>
-              <Button variant="ghost" onClick={onClose}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </Ticket>
-      </div>
-    </div>
+          </>
+        }
+      >
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormAlert message={errors.form} />
+          <TextField
+            ref={quantityRef}
+            label="Number of tickets"
+            type="number"
+            min={1}
+            max={event.seatsAvailable}
+            step={1}
+            inputMode="numeric"
+            value={quantity}
+            error={errors.fields.tickets}
+            onChange={(changeEvent) => {
+              setQuantity(changeEvent.target.value);
+              setErrors(NO_ERRORS);
+            }}
+          />
+          <p className="flex items-baseline justify-between border-t border-line pt-4">
+            <span className="text-ink-muted">Total</span>
+            <span className="font-display text-2xl font-extrabold">{total}</span>
+          </p>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={submitting} className="flex-1">
+              {submitting ? 'Booking…' : 'Book tickets'}
+            </Button>
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Ticket>
+    </Modal>
   );
 }

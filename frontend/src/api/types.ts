@@ -27,3 +27,31 @@ export interface EventItem {
   createdAt: string;
   updatedAt: string;
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+/** The slice of an event shown on a booking. */
+export interface BookingEvent {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  eventDate: string;
+}
+
+/** A booking as returned by GET /api/bookings/me and the book and cancel endpoints. */
+export interface BookingItem {
+  id: string;
+  userId: string;
+  eventId: string;
+  tickets: number;
+  /** Ticket price at the time of booking x tickets. */
+  totalPrice: number;
+  bookedAt: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+  /** Decided by the server clock: the booking is confirmed and the event has not started. */
+  cancellable: boolean;
+  event: BookingEvent;
+}

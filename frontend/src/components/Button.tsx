@@ -1,14 +1,16 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentProps } from 'react';
 
-type Variant = 'primary' | 'ghost';
+type Variant = 'primary' | 'ghost' | 'danger';
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+// ComponentProps (not ButtonHTMLAttributes) so `ref` is accepted: in React 19 it is an ordinary prop.
+interface ButtonProps extends ComponentProps<'button'> {
   variant?: Variant;
 }
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-brand text-white hover:bg-brand-dark',
   ghost: 'text-ink hover:bg-brand-soft',
+  danger: 'bg-danger text-white hover:bg-danger/90',
 };
 
 /** The app's one button style. `type` defaults to "button" so it never submits a form by accident. */
