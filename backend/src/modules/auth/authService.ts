@@ -2,7 +2,8 @@ import { ConflictError, UnauthorizedError } from '../../errors';
 import { PasswordHasher } from '../../security/passwordHasher';
 import { TokenService, UserRole } from '../../security/tokenService';
 import { User, UserRepository } from '../users/userRepository';
-import { LoginInput, loginSchema, parseInput, RegisterInput, registerSchema } from './authSchemas';
+import { parseInput } from '../validation';
+import { LoginInput, loginSchema, RegisterInput, registerSchema } from './authSchemas';
 
 /** The user fields that are safe to send to clients. */
 export interface PublicUser {
