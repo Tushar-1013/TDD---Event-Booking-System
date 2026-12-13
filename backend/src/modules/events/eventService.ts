@@ -5,6 +5,7 @@ import {
   addSeatsSchema,
   CreateEventInput,
   createEventSchema,
+  searchEventsSchema,
   UpdateEventInput,
   updateEventSchema,
 } from './eventSchemas';
@@ -49,6 +50,15 @@ export class EventService {
 
   listUpcoming(): Promise<Event[]> {
     return this.deps.events.listUpcoming(this.deps.clock());
+  }
+
+  /**
+   * Searches all live events (including ones that already started) by the optional
+   * query-string filters. `query` is untrusted, e.g. Express's `req.query`.
+   */
+  async search(query: unknown): Promise<Event[]> {
+    const filters = parseInput(searchEventsSchema, query ?? {});
+    return this.deps.events.search(filters);
   }
 
   private assertInFuture(eventDate: Date): void {

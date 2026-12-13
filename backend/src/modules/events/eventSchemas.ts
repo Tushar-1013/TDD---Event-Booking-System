@@ -68,3 +68,74 @@ export const addSeatsSchema = z.object({
 export type CreateEventInput = z.input<typeof createEventSchema>;
 export type UpdateEventInput = z.input<typeof updateEventSchema>;
 export type AddSeatsInput = z.input<typeof addSeatsSchema>;
+
+// ---------------------------------------------------------------------------
+// Search query parameters. Everything arrives as text (or an array when a
+// parameter is repeated), so each filter is validated and converted here.
+// Blank values mean "no filter" because HTML forms submit empty fields.
+// ---------------------------------------------------------------------------
+
+const optionalText = z
+  .string({ error: 'Must be a single value' })
+  .trim()
+  .transform((value) => (value === '' ? undefined : value))
+  .optional();
+
+const optionalPrice = (label: string) =>
+  z
+    .string({ error: 'Must be a single value' })
+    .trim()
+    // Plain decimals only: rejects signs, exponents ("1e3") and "Infinity".
+    .refine((value) => value === '' || /^\d+(\.\d+)?$/.test(value), `${label} must be a non-negative number`)
+    .transform((value) => (value === '' ? undefined : Number(value)))
+    .optional();
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const isRealCalendarDate = (value: string): boolean => {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
+/**
+ * A date-only value (2027-01-10) covers the whole UTC day: it becomes the start of that day
+ * for a lower bound and the last millisecond of it for an upper bound. A full ISO 8601
+ * date-time is used as the exact instant.
+ */
+const optionalDateBound = (bound: 'start' | 'end') =>
+  z
+    .string({ error: 'Must be a single value' })
+    .trim()
+    .refine(
+      (value) =>
+        value === '' ||
+        (DATE_ONLY.test(value)
+          ? isRealCalendarDate(value)
+          : z.iso.datetime({ offset: true }).safeParse(value).success),
+      'Must be a date (YYYY-MM-DD) or an ISO 8601 date-time',
+    )
+    .transform((value) => {
+      if (value === '') return undefined;
+      if (!DATE_ONLY.test(value)) return new Date(value);
+      return new Date(`${value}T${bound === 'start' ? '00:00:00.000' : '23:59:59.999'}Z`);
+    })
+    .optional();
+
+export const searchEventsSchema = z
+  .object({
+    name: optionalText,
+    venue: optionalText,
+    category: optionalText,
+    dateFrom: optionalDateBound('start'),
+    dateTo: optionalDateBound('end'),
+    minPrice: optionalPrice('Minimum price'),
+    maxPrice: optionalPrice('Maximum price'),
+  })
+  .refine(
+    ({ minPrice, maxPrice }) => minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    { error: 'Minimum price cannot be greater than maximum price', path: ['minPrice'] },
+  )
+  .refine(
+    ({ dateFrom, dateTo }) => dateFrom === undefined || dateTo === undefined || dateFrom <= dateTo,
+    { error: 'Start date cannot be after end date', path: ['dateFrom'] },
+  );
