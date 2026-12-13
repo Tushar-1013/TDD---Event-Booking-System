@@ -1,5 +1,7 @@
 import { PasswordHasher } from '../../src/security/passwordHasher';
 import { TokenPayload, TokenService } from '../../src/security/tokenService';
+import { AuthService } from '../../src/modules/auth/authService';
+import { AppServices } from '../../src/compositionRoot';
 import { NewUser, User, UserRepository } from '../../src/modules/users/userRepository';
 
 /** In-memory UserRepository: lets service tests run without a database. */
@@ -37,4 +39,18 @@ export class FakeTokenService implements TokenService {
     const [, userId, role] = token.split(':');
     return { userId, role: role as TokenPayload['role'] };
   }
+}
+
+/** Fully in-memory services for HTTP tests that must not touch a database. */
+export function buildFakeServices(overrides: Partial<AppServices> = {}): AppServices {
+  const tokenService = new FakeTokenService();
+  return {
+    tokenService,
+    authService: new AuthService({
+      users: new InMemoryUserRepository(),
+      hasher: new FakePasswordHasher(),
+      tokens: tokenService,
+    }),
+    ...overrides,
+  };
 }
