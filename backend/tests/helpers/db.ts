@@ -1,13 +1,11 @@
 import 'dotenv/config';
 import { Pool } from 'pg';
 import { runMigrations } from '../../src/db/migrate';
+import { assertSafeTestDatabaseUrl } from './testDatabase';
 
 /** Pool for the dedicated test database. Never points at the dev database. */
 export function createTestPool(): Pool {
-  const connectionString = process.env.TEST_DATABASE_URL;
-  if (!connectionString) {
-    throw new Error('TEST_DATABASE_URL is not set (see backend/.env.example)');
-  }
+  const connectionString = assertSafeTestDatabaseUrl(process.env.TEST_DATABASE_URL, process.env.DATABASE_URL);
   return new Pool({ connectionString });
 }
 

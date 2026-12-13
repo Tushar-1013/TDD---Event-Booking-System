@@ -4,6 +4,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/authRoutes';
 import { createBookingRouter } from './modules/bookings/bookingRoutes';
 import { createEventRouter } from './modules/events/eventRoutes';
+import cors from 'cors';
 
 /**
  * Builds the Express application without starting a listener, so tests can
@@ -11,6 +12,7 @@ import { createEventRouter } from './modules/events/eventRoutes';
  */
 export function createApp(services: AppServices): Application {
   const app = express();
+  app.use(cors())
   app.use(express.json());
 
   app.use('/api/auth', createAuthRouter(services.authService));

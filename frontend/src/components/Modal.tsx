@@ -6,6 +6,8 @@ interface ModalProps {
   onClose: () => void;
   /** The element that receives focus when the dialog opens. Pick the safest control. */
   initialFocus: RefObject<HTMLElement | null>;
+  /** A wider frame for dialogs that hold a longer form. */
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), a[href], select:
  * Accessible modal frame: dark backdrop (click to close), Escape to close, focus moved in on
  * open, and Tab / Shift+Tab kept inside. Content is supplied by the caller.
  */
-export function Modal({ titleId, onClose, initialFocus, children }: ModalProps) {
+export function Modal({ titleId, onClose, initialFocus, wide = false, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export function Modal({ titleId, onClose, initialFocus, children }: ModalProps) 
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={trapFocus}
-        className="w-full max-w-md"
+        className={`w-full ${wide ? 'max-w-lg' : 'max-w-md'}`}
       >
         {children}
       </div>
