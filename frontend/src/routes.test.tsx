@@ -7,6 +7,7 @@ import { loadSession } from './auth/session';
 const server = useMockServer(
   http.get(`${API_BASE}/api/events`, () => HttpResponse.json([])),
   http.get(`${API_BASE}/api/bookings/me`, () => HttpResponse.json([])),
+  http.get(`${API_BASE}/api/events/search`, () => HttpResponse.json([])),
 );
 
 const heading = (name: string | RegExp) => screen.findByRole('heading', { name });
