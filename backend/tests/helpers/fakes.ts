@@ -2,6 +2,7 @@ import { PasswordHasher } from '../../src/security/passwordHasher';
 import { TokenPayload, TokenService } from '../../src/security/tokenService';
 import { AuthService } from '../../src/modules/auth/authService';
 import { AppServices } from '../../src/compositionRoot';
+import { BookingService } from '../../src/modules/bookings/bookingService';
 import { EventService } from '../../src/modules/events/eventService';
 import { ConflictError } from '../../src/errors';
 import {
@@ -55,6 +56,11 @@ export function buildFakeServices(overrides: Partial<AppServices> = {}): AppServ
   const tokenService = new FakeTokenService();
   return {
     tokenService,
+    // HTTP tests that use these fakes never reach the booking routes, so a stub repository suffices.
+    bookingService: new BookingService({
+      bookings: { book: jest.fn(), cancel: jest.fn(), listForUser: jest.fn() },
+      clock: () => new Date(),
+    }),
     eventService: new EventService({
       events: new InMemoryEventRepository(),
       clock: () => new Date(),

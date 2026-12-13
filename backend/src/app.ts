@@ -2,6 +2,7 @@ import express, { Application, Request, Response } from 'express';
 import { AppServices } from './compositionRoot';
 import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './modules/auth/authRoutes';
+import { createBookingRouter } from './modules/bookings/bookingRoutes';
 import { createEventRouter } from './modules/events/eventRoutes';
 
 /**
@@ -14,6 +15,7 @@ export function createApp(services: AppServices): Application {
 
   app.use('/api/auth', createAuthRouter(services.authService));
   app.use('/api/events', createEventRouter(services.eventService, services.tokenService));
+  app.use('/api', createBookingRouter(services.bookingService, services.tokenService));
 
   // Unknown routes -> JSON 404 (keeps every response machine-readable).
   app.use((_req: Request, res: Response) => {

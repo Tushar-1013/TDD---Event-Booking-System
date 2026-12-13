@@ -1,5 +1,7 @@
 import { Pool } from 'pg';
 import { AuthService } from './modules/auth/authService';
+import { BookingService } from './modules/bookings/bookingService';
+import { PgBookingRepository } from './modules/bookings/pgBookingRepository';
 import { PgEventRepository } from './modules/events/pgEventRepository';
 import { EventService } from './modules/events/eventService';
 import { PgUserRepository } from './modules/users/pgUserRepository';
@@ -15,6 +17,7 @@ export interface ServiceOptions {
 /** Everything the HTTP layer needs. Each feature module adds its service here. */
 export interface AppServices {
   authService: AuthService;
+  bookingService: BookingService;
   eventService: EventService;
   tokenService: TokenService;
 }
@@ -34,5 +37,9 @@ export function createServices(pool: Pool, options: ServiceOptions): AppServices
     events: new PgEventRepository(pool),
     clock: () => new Date(),
   });
-  return { authService, eventService, tokenService };
+  const bookingService = new BookingService({
+    bookings: new PgBookingRepository(pool),
+    clock: () => new Date(),
+  });
+  return { authService, bookingService, eventService, tokenService };
 }
