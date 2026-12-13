@@ -2,9 +2,11 @@ import { render, screen } from '@testing-library/react';
 import App from './App';
 
 describe('App shell', () => {
-  it('shows the product name', () => {
+  it('renders the product name in the header and sends a signed-out visitor to sign in', async () => {
+    localStorage.clear();
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: /evently/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Evently' })).toBeInTheDocument();
   });
 });
